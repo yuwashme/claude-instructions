@@ -1,0 +1,7 @@
+{
+  "name": "progress-dashboard",
+  "version": "0.2.0",
+  "description": "Progress bar above the prompt: steps, % done, estimated finish, linked sub-sessions, and the tokens and plan limits the task has used; Claude updates it with the progress_update tool",
+  "author": { "name": "Blaz Umek" },
+  "types": "./types/index.d.ts"
+}
