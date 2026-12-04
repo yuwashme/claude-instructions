@@ -127,6 +127,22 @@ function highestLimit(u: Usage | null): number {
   return Math.max(0, ...(u?.limits ?? []).map(l => l.percentUsed))
 }
 
+export type Layout = { isOneLine: boolean; barWidth: number; stats: string }
+
+/**
+ * Fits the top row to the band's width in cells. Wide: title, a 24-cell bar and the full figures on one line.
+ * Narrow (the desktop app's side-by-side view): the title gets its own line, the bar shrinks to fit beside the
+ * figures, and "updated" drops when even that does not fit.
+ */
+export function layout(title: string, pct: number, eta: string, updated: string, cols: number): Layout {
+  const full = `${pct}% · finish ≈ ${eta} · updated ${updated}`
+  const HIDE = 8
+  if (title.length + 1 + 24 + 1 + full.length + HIDE <= cols) return { isOneLine: true, barWidth: 24, stats: full }
+  const stats = 10 + 1 + full.length <= cols ? full : `${pct}% · finish ≈ ${eta}`
+  const barWidth = Math.max(6, Math.min(24, cols - stats.length - 1))
+  return { isOneLine: false, barWidth, stats }
+}
+
 const STATUSES = ['done', 'doing', 'todo']
 
 /** Checks and normalises the tool's input; returns an error text or the progress. */
@@ -308,14 +324,32 @@ export const register: Register = on => {
     const line = tokenLine(await read($, tokens), u)
     const peak = highestLimit(u)
 
+    const fit = layout(p.title, pct, clock(p.eta), hhmmNow(p.updatedAt), e.props.bodyColumns || 80)
+    const hide = <Button key="hide" label="Hide" onPress={() => update($, isHidden, () => true)} />
+
     return (
       <Box flexDirection="column">
-        <Box>
-          <Text bold>{p.title} </Text>
-          <Text color="green">{bar(pct)}</Text>
-          <Text> {pct}% · finish ≈ {clock(p.eta)} · updated {hhmmNow(p.updatedAt)} </Text>
-          <Button key="hide" label="Hide" onPress={() => update($, isHidden, () => true)} />
-        </Box>
+        {fit.isOneLine ? (
+          <Box>
+            <Text bold>{p.title} </Text>
+            <Text color="green">{bar(pct, fit.barWidth)}</Text>
+            <Text> {fit.stats} </Text>
+            {hide}
+          </Box>
+        ) : (
+          <Box flexDirection="column">
+            <Box>
+              <Box flexShrink={1}>
+                <Text bold wrap="truncate-end">{p.title} </Text>
+              </Box>
+              {hide}
+            </Box>
+            <Box>
+              <Text color="green">{bar(pct, fit.barWidth)}</Text>
+              <Text wrap="truncate-end"> {fit.stats}</Text>
+            </Box>
+          </Box>
+        )}
         <Text dimColor>
           {doneCount}/{p.steps.length} steps done
           {doing ? ` · now: ${doing.name}${doing.eta ? ` (≈ ${clock(doing.eta)})` : ''}` : ''}

@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { RULE, addTurn, bar, clock, fmtTokens, fromMeasure, parse, percent, startTokens, tokenLine } from './register'
+import { RULE, addTurn, layout, bar, clock, fmtTokens, fromMeasure, parse, percent, startTokens, tokenLine } from './register'
 
 test('percent counts done steps whole and the current one as half', async () => {
   expect(
@@ -80,4 +80,20 @@ test('the rule names the full tool, the main-chat limit, tokens and the off swit
   expect(RULE).toContain('tokens')
   expect(RULE).toContain('/progress off')
   expect(RULE.split('\n').length).toBeGreaterThan(5)
+})
+
+test('the top row fits the band: one line when wide, title above a shorter bar when narrow', async () => {
+  expect(layout('Progress bar for friends', 100, '22:55', '22:21', 120)).toEqual({
+    isOneLine: true,
+    barWidth: 24,
+    stats: '100% · finish ≈ 22:55 · updated 22:21',
+  })
+  const mid = layout('Progress bar for friends', 100, '22:55', '22:21', 60)
+  expect(mid.isOneLine).toBe(false)
+  expect(mid.stats).toBe('100% · finish ≈ 22:55 · updated 22:21')
+  expect(mid.barWidth + 1 + mid.stats.length).toBeLessThanOrEqual(60)
+  const narrow = layout('Progress bar for friends', 100, '22:55', '22:21', 36)
+  expect(narrow.stats).toBe('100% · finish ≈ 22:55')
+  expect(narrow.barWidth + 1 + narrow.stats.length).toBeLessThanOrEqual(36)
+  expect(layout('x', 5, '9:00', '8:00', 10).barWidth).toBe(6)
 })
